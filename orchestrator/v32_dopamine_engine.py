@@ -222,65 +222,43 @@ def generate_dynamic_script():
         
     random.shuffle(valid_keys)
 
-    # ── ULTIMATE V3: Psychological Weapon Hooks — 6 Categories, 24 Triggers ─────
+    # ── V37: The Whistleblower Pivot (Anti-Motivation, High Controversy) ─────
     hooks = [
-        # 🧠 CATEGORY 1: CURIOSITY GAP — Brain MUST finish the thought
-        "मैंने 5 साल बर्बाद किए यह गलती करके। आप मत करना।",
-        "The one word that separates the rich from the poor. Most people die never learning it.",
-        "I studied 500 crore worth of wealth decisions. The pattern will shock you.",
-        "जो आपको school ने कभी नहीं सिखाया — वो 10 seconds में बता देता हूँ।",
+        # 🚨 SYSTEM EXPOSE / WHISTLEBLOWER
+        "Indian banks are legally scamming you. Here is the proof.",
+        "Your college degree is a ₹15 Lakh trap. Let me explain.",
+        "Why the government wants you to stay middle class.",
+        "The biggest financial lie your parents forced you to believe.",
 
-        # 😨 CATEGORY 2: FEAR OF LOSS — Survival brain activates instantly
-        "हर रोज़ आप ₹847 खो रहे हो। यह calculation देखो।",
-        "If you earn under ₹1 lakh/month and do THIS — you will never escape.",
-        "आपकी एक आदत आपकी पूरी ज़िंदगी की savings खा रही है। अभी रुको।",
-        "The invisible financial mistake that is costing you ₹12 lakh every decade.",
+        # 🧠 DARK PSYCHOLOGY / UNSETTLING
+        "99% of people are financially brainwashed. Are you?",
+        "The dark psychology of why you are always broke.",
+        "This is how corporations control your spending habits.",
+        "You are not poor by accident. It is mathematically designed.",
 
-        # 🎯 CATEGORY 3: IDENTITY THREAT — Personally called out, cannot look away
-        "अगर आप यह वीडियो skip करते हो — तो आप exactly वही करते हो जो poor लोग करते हैं।",
-        "This mindset is the ONLY reason you are not rich yet. Be honest with yourself.",
-        "तुम्हारे parents ने पैसे के बारे में 3 झूठ सिखाए। आज तोड़ते हैं।",
-        "The financially free version of you is watching this. Will you listen?",
+        # 💀 THE HARSH TRUTH / POLARIZING
+        "Hard work does NOT equal wealth. Look at the data.",
+        "If you are 25 and have no investments, you are failing.",
+        "Stop watching motivational videos. They are making you poor.",
+        "The brutal reason your salary will never buy you freedom.",
 
-        # 🏆 CATEGORY 4: AUTHORITY + PROOF / RELATABLE REALITY — Mix billionaires with relatable scenarios
-        "Self-made billionaires commonly follow this one counterintuitive rule.",
-        "Financial experts warn: 92% of the middle class makes THIS mistake before 35.",
-        "Mere ek dost ki salary ₹60,000 hai phir bhi wo hamesha broke rehta hai. Kyun?",
-        "Agar tumhari age 20s me hai aur bank balance ₹1 lakh se kam hai, toh yeh suno.",
-
-        # 🔁 CATEGORY 5: SERIES / OPEN LOOP — Forces follow for Part 2
-        "Part 1/3: पैसे की वो psychology जो 1% लोग जानते हैं।",
-        "This is the most important financial video I have ever made. Here is why.",
-        "यह 3-part series तुम्हारी financial life बदल देगी। Part 1 शुरू करते हैं।",
-        "Billionaires use these 3 rules. Today: Rule #1. Follow for Rule #2 tomorrow.",
-
-        # 💡 CATEGORY 6: GENUINE VALUE PROMISE — Builds trust AND drives watch-time
-        "मैं तुम्हें वो 3 rules बताने वाला हूँ जो rich dads अपने बच्चों को सिखाते हैं।",
-        "The exact step-by-step formula to go from ₹0 savings to financial freedom.",
-        "अगर तुम्हारी age 18-35 है — यह वीडियो तुम्हारी ज़िंदगी का सबसे important investment है।",
-        "The 60-second wealth education your school stole from you."
+        # 📉 DATA-BACKED FEAR
+        "Inflation is secretly eating 7% of your life savings every year.",
+        "By 2030, the middle class will mathematically disappear.",
+        "If you earn ₹50,000 a month, you are officially falling behind.",
+        "The horrifying math behind your home loan EMI."
     ]
 
     ctas = [
-        # 🔥 IDENTITY COMMITMENT — strongest engagement trigger
-        "Comment 'FIRE 🔥' अगर यह तुम्हारी आंखें खोल गया।",
-        "Type '1' अगर तुम यह जानते थे। Type '2' अगर नहीं। Comment करो — I read every one 👇",
-        "Comment करो — तुम्हारी सबसे बड़ी financial mistake क्या है? मैं personally reply करूँगा 💬",
-
-        # 📌 URGENCY + FOMO — high save rate = algorithm boost
-        "Save this NOW before the algorithm buries it. You WILL need this. 📌",
-        "इसे Save करो। 6 महीने बाद इसे फिर देखना — तुम चौंक जाओगे। 🔖",
-
-        # ❤️ SHARING TRIGGER — organic reach multiplier
-        "Share this with ONE person जो financially struggle कर रहा है। यही असली friendship है। ❤️‍🔥",
-        "Tag वो दोस्त जिसे यह सुनना ज़रूरी है — तुम उसकी ज़िंदगी बदल दोगे 👇",
-
-        # 🚀 SERIES HOOK — forces account follow
-        "Follow करो — कल Part 2 आएगा जो आज से भी ज़्यादा powerful है। 🚀",
-        "Like करो अगर तुम Part 2 चाहते हो — देखते हैं कितने लोग seriously लेते हैं 👍",
-
-        # 🎯 CHALLENGE CTA — creates viral comment threads
-        "यह rule अगले 7 दिन try करो और comment करो — result क्या आया? 💪"
+        # 🔗 LEAD MAGNET IN BIO (Trojan Horse Monetization)
+        "Free ₹10k to ₹1 Lakh Blueprint in my bio. Link is open for 24 hours. 📌",
+        "The uncensored wealth roadmap is in my bio link. Take it before it's deleted. 🔗",
+        "I put the exact escape plan in the link in my bio. It's 100% free. 📥",
+        
+        # 🎯 CONTROVERSIAL COMMENTS (Algorithm Boost)
+        "Comment 'TRUTH' if you agree, or fight me in the comments 👇",
+        "Am I wrong? Let me know in the comments. I read every single one 💬",
+        "Tag a friend who is trapped in the Matrix and needs to hear this ❤️‍🔥"
     ]
     hook = random.choice(hooks)
     cta  = random.choice(ctas)
@@ -297,9 +275,9 @@ def generate_dynamic_script():
     trend_text = get_daily_trend()
 
     personas = [
-        "You are the world's most elite viral content strategist — combining the psychological precision of Robert Cialdini, the storytelling of Gary Vee, and the wealth knowledge of Naval Ravikant — specifically optimized for Indian short-form video.",
-        "You are a ruthless, data-driven financial analyst who exposes the dark secrets of the middle-class trap. You speak with cold, hard facts, using aggressive 'Us vs. Them' psychology to wake people up.",
-        "You are a mysterious, contrarian millionaire who drops brutal, unfiltered truths about money and human behavior. Your tone is calm, almost arrogant, but undeniably accurate. You make the viewer question everything they were taught."
+        "You are an unhinged, rogue financial whistleblower. You are exposing the system, the banks, and the education system. You speak with extreme aggression, urgency, and raw anger about how the middle class is being legally robbed.",
+        "You are a cynical, dark-psychology data analyst. You use terrifying statistics and brutal math to prove that traditional advice like 'save your money' and 'go to college' is mathematically destroying people's lives.",
+        "You are a terrifyingly calm, hyper-intelligent ex-insider. You drop brutal, unfiltered truths about how corporations control human behavior and spending. You make the viewer feel like they are trapped in the Matrix, but you are offering the red pill."
     ]
     chosen_persona = random.choice(personas)
 
@@ -320,9 +298,9 @@ CONTENT QUALITY RULES (NON-NEGOTIABLE):
 - Language: All on-screen text fields (hook, rules, claims, items) MUST be in Hindi/Hinglish (Devanagari script allowed). DO NOT use pure English.
 - NO REDUNDANCY: Do NOT prefix numbered_list items with "Rule 1:", "Fact:", or numbers like "1.". The UI automatically adds numbers! Just provide the raw text.
 - ANTI-HALLUCINATION: Do NOT invent fake studies or fake "Verified Data". Use "Many experts believe" framing if you don't have a real, verifiable source.
-- ZERO generic advice: Never say "work hard", "save money". Every insight MUST be counterintuitive.
-- DOOM-SCROLL AGGRESSION: Ban all generic advice. Use "Us vs. Them" psychology (e.g. Banks vs You, Rich vs Middle Class, Secret Trap). Make the viewer feel intense urgency and FOMO.
-- The numbered_list must teach a COMPLETE, ACTIONABLE mini-framework.
+- ZERO generic advice: Never say "work hard", "save money". Every insight MUST be a brutal, controversial expose.
+- DOOM-SCROLL AGGRESSION: Ban all generic advice. Use "Us vs. Them" psychology (e.g. The System vs You, Banks vs Middle Class, Secret Trap). Make the viewer feel intense urgency, fear, and anger.
+- The numbered_list must teach a COMPLETE, ACTIONABLE loophole or dark truth.
 - Return ONLY raw JSON. No markdown. No backticks. No explanation text.
 
 Mandatory: hook MUST use this text exactly: {hook}
@@ -331,14 +309,14 @@ Mandatory: save_cta MUST use this text exactly: {cta}
 JSON Schema (RETURN ONLY THIS):
 {{
   "hook": "{hook}",
-  "authority_claim": "ONE brutal, specific, stat-backed truth bomb that makes the viewer's jaw drop. Sound like a professor who has seen behind the curtain. MAX 18 words.",
+  "authority_claim": "ONE brutal, specific, stat-backed truth bomb that exposes a systemic flaw. Sound like a whistleblower who has seen behind the curtain. MAX 18 words.",
   "numbered_list": [
     {{
-      "text": "[A counterintuitive, specific, actionable wealth rule with a number. Something a rich dad teaches his son. Max 10 words.]",
+      "text": "[A horrifyingly true financial loophole or trap. Something corporations don't want you to know. Max 10 words.]",
       "type": "INSIGHT"
     }},
     {{
-      "text": "[A dark psychological truth about money that most people are too scared to admit about themselves. Max 10 words.]",
+      "text": "[A dark psychological truth about how the system manipulates you. Max 10 words.]",
       "type": "INSIGHT"
     }},
     {{
@@ -639,8 +617,8 @@ def download_dynamic_backgrounds(public_dir):
 
     output_names = ["gta", "sand", "bg3", "bg4"]
 
-    adjectives = ["luxury", "dark", "cinematic", "fast", "slow motion", "neon", "abstract", "minimalist", "wealth"]
-    nouns = ["car", "skyline night", "watch", "private jet", "trading screen", "mansion", "penthouse", "crypto chart", "businessman", "money falling", "gold bars", "yacht ocean", "city traffic"]
+    adjectives = ["weird", "microscopic", "hyper lapse", "kinetic", "satisfying", "deep sea", "unsettling", "mesmerizing", "oddly satisfying", "drone footage", "industrial", "macro", "psychedelic"]
+    nouns = ["sand", "destruction", "fractal", "jellyfish", "cells", "fluid dynamics", "pendulum", "manufacturing process", "ice melting", "lava", "slime", "gears", "optical illusion", "fungus"]
     
     # Generate combinatorial queries
     satisfying_queries = [f"{adj} {noun}" for adj in adjectives for noun in nouns]
