@@ -44,86 +44,54 @@ TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 💰 MONETIZATION: 3-Stream Passive Income Rotation
+# 💰 MONETIZATION-FIRST STRATEGY + ZERODHA EXTRA INCOME (V38)
+# Core Goal: Grow Views, Watch Time, Shares & Subscribers for Platform Monetization.
+# Secondary: Clean Zerodha referral link (NO Outlier.ai / spammy affiliate clutter).
 # ══════════════════════════════════════════════════════════════════════════════
-AFFILIATE_LINK = os.environ.get("AFFILIATE_LINK", "")
-AMAZON_AFFILIATE_LINK = os.environ.get("AMAZON_AFFILIATE_LINK", "")
-OUTLIER_LINK = os.environ.get("OUTLIER_LINK", "https://app.outlier.ai/expert/referrals/link/fxAzgLAKmOOzaiWJBFuF4SHTZeA")
+_raw_zerodha = os.environ.get("ZERODHA_LINK", "").strip()
+_raw_affiliate = os.environ.get("AFFILIATE_LINK", "").strip()
+if _raw_zerodha:
+    ZERODHA_LINK = _raw_zerodha
+elif _raw_affiliate and "groww" not in _raw_affiliate.lower() and "outlier" not in _raw_affiliate.lower():
+    ZERODHA_LINK = _raw_affiliate
+else:
+    ZERODHA_LINK = "https://zerodha.com/open-account"
 
-def add_random_param(url):
-    import random
-    import string
-    chars = ''.join(random.choices(string.ascii_lowercase + string.digits, k=6))
-    if "?" in url:
-        return f"{url}&ref=v35_{chars}"
-    return f"{url}?ref=v35_{chars}"
+PLATFORM_NOTES = {}
 
-def get_random_cta():
-    import random as _rand
-    options = []
-    
-    if AFFILIATE_LINK:
-        options.append({
-            "text": f"📈 INVEST KARNA SEEKHO — FREE DEMAT ACCOUNT:\nZero commission. Aaj hi shuru karo.",
-            "caption": f"📈 Free Demat Account — Zero Commission Invest karo."
-        })
-        
-    if AMAZON_AFFILIATE_LINK:
-        options.append({
-            "text": f"📚 YEH BOOK PADHO — WEALTH PSYCHOLOGY:\nHar ameer insaan ne yeh book padhi hai.",
-            "caption": f"📚 Yeh book padho — Wealth Psychology."
-        })
-        
-    if OUTLIER_LINK:
-        options.append({
-            "text": f"💵 GHAR BAITHE USD KAMAO — $15–50/HOUR:\nAI ko train karo aur dollars mein earn karo.",
-            "caption": f"💵 Ghar baithe USD Kamao — $15–50/hour."
-        })
-        
-    if not options:
-        return {
-            "text": f"📈 INVEST KARNA SEEKHO — FREE DEMAT ACCOUNT:\nZero commission. Aaj hi shuru karo.",
-            "caption": f"📈 Free Demat Account — Zero Commission Invest karo."
-        }
-        
-    return _rand.choice(options)
+def get_zerodha_cta():
+    return {
+        "yt_block": f"📈 Start Investing with Zerodha (Free Demat Opening Guide):\n{ZERODHA_LINK}",
+        "link_caption": f"📈 Extra Income / Investing Start: {ZERODHA_LINK}",
+        "social_clean": "💬 Comment your thoughts & Share with 1 friend! 📌"
+    }
 
-# Generate one unified CTA for this entire factory run
-CURRENT_CTA = get_random_cta()
+CURRENT_CTA = get_zerodha_cta()
 
 HASHTAG_POOL = [
-    "#WealthMindset", "#PsychologyFacts", "#HindiMotivation", "#SuccessRules", "#Shorts", 
-    "#Money", "#Rich", "#FinancialFreedom", "#InvestingHindi", "#StockMarketIndia", 
-    "#PassiveIncome", "#BusinessMindset", "#SuccessQuotes", "#MotivationHindi", "#LifeLessons",
-    "#GrowthMindset", "#EntrepreneurIndia", "#BillionaireMindset", "#MakeMoneyOnline", "#FinanceTips"
+    "#WealthMindset", "#PersonalFinance", "#MoneyManagement", "#FinancialFreedom", "#Shorts",
+    "#InvestingIndia", "#StockMarketIndia", "#SIP", "#MoneyTips", "#FinancialLiteracy",
+    "#PassiveIncome", "#GrowthMindset", "#WealthBuilding", "#SmartMoney", "#FinanceTips"
 ]
 
 def get_dynamic_hashtags():
     import random
-    return " ".join(random.sample(HASHTAG_POOL, k=6))
+    return " ".join(random.sample(HASHTAG_POOL, k=5))
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 🔍 SEO ENGINE: Keyword-rich YouTube title rotation
-# ══════════════════════════════════════════════════════════════════════════════
+# Fallback SEO titles (used ONLY if v32_script.json has no matched seo_title)
 SEO_TITLE_TEMPLATES = [
-    "पैसे का सबसे बड़ा राज़ जो School ने नहीं बताया | Wealth Psychology Hindi #Shorts",
-    "99% लोग यह गलती करते हैं | Dark Psychology of Money Hindi #Shorts",
-    "Ameer Kaise Bane | अमीर लोगों का सबसे बड़ा राज़ #Shorts",
-    "Rich vs Poor Mindset | अमीर और गरीब में फर्क #Shorts",
-    "Paise Ki Psychology | पैसे की मनोविज्ञान Hindi #Shorts",
-    "Financial Freedom Kaise Milegi | आर्थिक आज़ादी का राज़ #Shorts",
-    "Investment Rules जो आपको कोई नहीं बताता | Wealth Rules Hindi #Shorts",
-    "Zerodha Groww से Paise Kaise Kamaye | Stock Market Hindi #Shorts",
-    "Success Ki Psychology | सफलता का राज़ Hindi Motivation #Shorts",
-    "Middle Class Trap | मिडल क्लास से निकलने का तरीका #Shorts",
+    "₹5,000 SIP vs EMI — 10 Saal Ka Shocking Math #Shorts",
+    "Middle Class Money Rules Jo School Nahi Sikhata #Shorts",
+    "Salary Aate Hi Zero Kyun? 3 Simple Money Habits #Shorts",
+    "Compounding Power Explained in 30 Seconds #Shorts",
+    "Smart Money Psychology — 3 Habits To Start In Your 20s #Shorts",
 ]
 
 PINNED_COMMENTS = [
-    "🔥 Part 2 kal aayega — Follow karo taaki miss na ho! Tum kaunse number pe ho? 1, 2, ya 3? Comment karo 👇",
-    "❤️ Agar yeh video ne tumhari aankhen khol di — SAVE karo aur ek dost ko Share karo jise yeh sunna zaroori hai! 🔖",
-    "🚀 Follow karo — har roz ek naya wealth secret post karta hoon jo 1% log jaante hain. Next video aur bhi powerful hai!",
-    "📌 Save this. 6 mahine baad ise dobara dekho — tum khud ko thanks kahoge. Ready ho? READY likho neeche 👇",
-    "💡 Comment karo: Tumhari sabse badi financial mistake kya hai? Main personally padhta hoon sabke comments 👇",
+    "Aapka is par kya view hai? Comment mein zaroor batao 👇",
+    "Agar yeh calculation helpful lagi toh ek dost ko Share karo jo abhi job start kar raha hai! 📌",
+    "Aap abhi SIP karte ho ya sirf savings account mein rakhte ho? Comment karo 💬",
+    "Next topic kis par chahiye (SIP, Credit Card, Tax, ya Salary Plan)? Neeche likho 👇",
 ]
 
 def send_telegram_alert(message):
@@ -192,69 +160,114 @@ def get_facebook_page_token(user_token, page_id):
         logger.error(f"Error exchanging token: {e}. Using original token.")
     return user_token
 
+def _verify_public_media_url(url):
+    """Ensure the temporary URL actually serves binary media to Meta's crawler (not an HTML page)."""
+    crawler_headers = {"User-Agent": "Mozilla/5.0 (compatible; facebookexternalhit/1.1)"}
+    try:
+        r = requests.head(url, headers=crawler_headers, allow_redirects=True, timeout=15)
+        ctype = r.headers.get("Content-Type", "").lower()
+        if r.status_code in (200, 206) and "text/html" not in ctype:
+            return True
+        rg = requests.get(url, headers={**crawler_headers, "Range": "bytes=0-1023"}, stream=True, allow_redirects=True, timeout=15)
+        ctype_g = rg.headers.get("Content-Type", "").lower()
+        first_chunk = next(rg.iter_content(512), b"")
+        rg.close()
+        return rg.status_code in (200, 206) and "text/html" not in ctype_g and not first_chunk.lstrip().startswith(b"<")
+    except Exception as e:
+        logger.warning(f"URL verification failed for {url}: {e}")
+        return False
+
 def upload_to_temp_host(file_path):
-    logger.info("Uploading video to temporary public host (uguu.se)...")
+    browser_headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
+    # 1. Primary: catbox.moe (direct CDN URL, works cleanly for Meta crawler)
+    logger.info("Uploading media to temporary public host (catbox.moe)...")
     try:
         with open(file_path, 'rb') as f:
-            res = requests.post("https://uguu.se/upload", files={'files[]': f}, timeout=120)
+            res = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"}, files={"fileToUpload": f}, headers=browser_headers, timeout=120)
+            url = res.text.strip()
+            if res.status_code == 200 and url.startswith("https://") and _verify_public_media_url(url):
+                logger.info(f"✅ Media uploaded to public URL (catbox): {url}")
+                return url
+            logger.warning(f"catbox.moe returned unusable response ({res.status_code}): {url[:120]}")
+    except Exception as e:
+        logger.warning(f"catbox.moe upload failed: {e}")
+
+    # 2. Fallback 1: qu.ax (direct binary link without HTML interstitial)
+    logger.info("Fallback 1: Uploading to qu.ax...")
+    try:
+        with open(file_path, 'rb') as f:
+            res = requests.post("https://qu.ax/upload.php", files={'files[]': f}, headers=browser_headers, timeout=120)
+            if res.status_code == 200:
+                data = res.json()
+                if data.get('success') and data.get('files'):
+                    url = data['files'][0]['url']
+                    if _verify_public_media_url(url):
+                        logger.info(f"✅ Media uploaded to public URL (qu.ax): {url}")
+                        return url
+                    logger.warning(f"qu.ax URL failed verification: {url}")
+    except Exception as e:
+        logger.warning(f"qu.ax upload failed: {e}")
+
+    # 3. Fallback 2: uguu.se
+    logger.info("Fallback 2: Uploading to uguu.se...")
+    try:
+        with open(file_path, 'rb') as f:
+            res = requests.post("https://uguu.se/upload", files={'files[]': f}, headers=browser_headers, timeout=120)
             if res.status_code == 200:
                 data = res.json()
                 if data.get('success'):
                     url = data['files'][0]['url']
-                    logger.info(f"✅ Video uploaded to public URL: {url}")
-                    return url
+                    if _verify_public_media_url(url):
+                        logger.info(f"✅ Media uploaded to public URL (uguu): {url}")
+                        return url
     except Exception as e:
-        logger.error(f"uguu.se upload failed: {e}")
+        logger.warning(f"uguu.se upload failed: {e}")
 
-    logger.info("Fallback 1: Uploading to tmpfiles.org...")
+    # 4. Fallback 3: tmpfiles.org (only if direct binary works)
+    logger.info("Fallback 3: Uploading to tmpfiles.org...")
     try:
         with open(file_path, 'rb') as f:
-            res = requests.post('https://tmpfiles.org/api/v1/upload', files={'file': f}, timeout=120)
+            res = requests.post('https://tmpfiles.org/api/v1/upload', files={'file': f}, headers=browser_headers, timeout=120)
             if res.status_code == 200:
                 data = res.json()
                 if data.get('status') == 'success':
                     url = data['data']['url']
-                    direct_url = url.replace('tmpfiles.org/', 'tmpfiles.org/api/v1/dl/')
-                    logger.info(f"✅ Video uploaded to public URL: {direct_url}")
-                    return direct_url
+                    direct_url = url.replace('http://tmpfiles.org/', 'https://tmpfiles.org/dl/').replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/')
+                    if _verify_public_media_url(direct_url):
+                        logger.info(f"✅ Media uploaded to public URL (tmpfiles): {direct_url}")
+                        return direct_url
+                    logger.warning(f"tmpfiles direct URL failed verification: {direct_url}")
     except Exception as e:
-        logger.error(f"tmpfiles.org failed: {e}")
-        
-    logger.info("Fallback 2: Uploading to catbox.moe...")
+        logger.warning(f"tmpfiles.org failed: {e}")
+
+    # 5. Fallback 4: 0x0.st
+    logger.info("Fallback 4: Uploading to 0x0.st...")
     try:
         with open(file_path, 'rb') as f:
-            res = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"}, files={"fileToUpload": f}, timeout=120)
-            if res.status_code == 200 and res.text.startswith("https://"):
-                logger.info(f"✅ Video uploaded to public URL: {res.text}")
-                return res.text
+            res = requests.post("https://0x0.st", files={'file': f}, headers={"User-Agent": "curl/8.0"}, timeout=120)
+            url = res.text.strip()
+            if res.status_code == 200 and url.startswith("https://") and _verify_public_media_url(url):
+                logger.info(f"✅ Media uploaded to public URL (0x0.st): {url}")
+                return url
     except Exception as e:
-        logger.error(f"catbox.moe upload failed: {e}")
-        
-    logger.info("Fallback 3: Uploading to file.io...")
-    try:
-        with open(file_path, 'rb') as f:
-            res = requests.post("https://file.io", files={'file': f}, timeout=120)
-            if res.status_code == 200:
-                data = res.json()
-                if data.get('success'):
-                    logger.info(f"✅ Video uploaded to public URL: {data['link']}")
-                    return data['link']
-    except Exception as e:
-        logger.error(f"file.io upload failed: {e}")
+        logger.warning(f"0x0.st upload failed: {e}")
         
     return None
 
 def wait_for_ig_media_ready(creation_id, access_token):
-    url = f"https://graph.facebook.com/v19.0/{creation_id}?fields=status_code&access_token={access_token}"
-    for _ in range(12):
-        res = requests.get(url).json()
+    url = f"https://graph.facebook.com/v19.0/{creation_id}?fields=status_code,status&access_token={access_token}"
+    for _ in range(18):
+        res = requests.get(url, timeout=15).json()
         status = res.get("status_code", "ERROR")
         if status == "FINISHED":
             return True
-        elif status == "ERROR" or status == "EXPIRED":
-            logger.error(f"IG container failed: {status}")
+        elif status in ("ERROR", "EXPIRED"):
+            logger.error(f"IG container failed: {status} | detail={res}")
+            PLATFORM_NOTES["instagram"] = f"IG container {status}"
             return False
         time.sleep(10)
+    PLATFORM_NOTES["instagram"] = "IG container timeout"
     return False
 
 @with_retry(max_retries=3)
@@ -272,6 +285,12 @@ def upload_to_facebook_reels(video_path, description):
     try:
         init_res = requests.post(init_url, data=init_payload, timeout=30).json()
         if "video_id" not in init_res:
+            err = init_res.get("error", {})
+            if err.get("code") == 368:
+                PLATFORM_NOTES["facebook"] = "Meta Code 368 (Account temporarily limited)"
+                logger.warning("⏸️ Facebook temporarily restricted by Meta (Code 368). Skipping FB Story to avoid extending cooldown.")
+                return False
+            PLATFORM_NOTES["facebook"] = f"Meta Error {err.get('code', 'unknown')}"
             logger.error(f"Failed to initialize FB upload: {init_res}")
             return False
             
@@ -280,7 +299,10 @@ def upload_to_facebook_reels(video_path, description):
         
         headers = {"Authorization": f"OAuth {page_token}", "offset": "0", "file_size": str(os.path.getsize(video_path))}
         with open(video_path, "rb") as f:
-            requests.post(upload_url, headers=headers, data=f, timeout=60).json()
+            up_res = requests.post(upload_url, headers=headers, data=f, timeout=180)
+        if up_res.status_code not in (200, 201):
+            logger.error(f"FB Reel binary upload failed: {up_res.status_code} {up_res.text}")
+            return False
             
         publish_payload = {
             "upload_phase": "finish", "access_token": page_token,
@@ -403,7 +425,7 @@ def upload_to_instagram_story(video_url):
     return False
 
 @with_retry(max_retries=3)
-def upload_to_youtube_shorts(video_path, description):
+def upload_to_youtube_shorts(video_path, description, seo_title=None, comment_question=None):
     if not YOUTUBE_CLIENT_ID or not YOUTUBE_CLIENT_SECRET or not YOUTUBE_REFRESH_TOKEN:
         logger.warning("⏭️ Skipping YouTube Shorts (Missing Credentials)")
         return False
@@ -433,26 +455,33 @@ def upload_to_youtube_shorts(video_path, description):
             "X-Upload-Content-Type": "video/mp4"
         }
         
-        # 🔍 SEO-OPTIMIZED TITLE: rotate through keyword-rich templates
+        # 🔍 MATCHED SEO TITLE: use video's actual topic title so viewers don't swipe away!
         import random as _rand
-        seo_title = _rand.choice(SEO_TITLE_TEMPLATES)
+        final_title = (seo_title or "").strip()
+        if not final_title:
+            final_title = _rand.choice(SEO_TITLE_TEMPLATES)
+        if "#shorts" not in final_title.lower():
+            final_title = f"{final_title[:88]} #Shorts"
+        if len(final_title) > 98:
+            final_title = final_title[:95] + "..."
 
-        # Build rich YouTube description for SEO + monetization
+        # Build clean, advertiser-friendly YouTube description + Zerodha extra income link
         clean_body = description.split("#")[0].strip()
         full_description = f"""{clean_body}
 
+🔔 Subscribe karo daily personal finance & money math Shorts ke liye!
+
 ══════════════════════════════
-{CURRENT_CTA['text']}
+{CURRENT_CTA['yt_block']}
 ══════════════════════════════
-🔔 SUBSCRIBE karo aur bell icon dabao — har roz ek naya wealth secret!
 
 {get_dynamic_hashtags()}"""
 
         metadata = {
             "snippet": {
-                "title": seo_title,
+                "title": final_title,
                 "description": full_description,
-                "categoryId": "27"  # Education (better for finance content than People & Blogs)
+                "categoryId": "27"  # Education
             },
             "status": {
                 "privacyStatus": "public",
@@ -478,15 +507,14 @@ def upload_to_youtube_shorts(video_path, description):
         }
         
         with open(video_path, "rb") as f:
-            put_res = requests.put(upload_url, headers=put_headers, data=f, timeout=120)
+            put_res = requests.put(upload_url, headers=put_headers, data=f, timeout=180)
             
         if put_res.status_code in [200, 201]:
             video_data = put_res.json() if put_res.text else {}
             video_id = video_data.get("id", "")
-            logger.info("✅ Successfully published to YouTube Shorts!")
-            # 📌 AUTO-PIN CTA COMMENT
+            logger.info(f"✅ Successfully published to YouTube Shorts! Title: {final_title}")
             if video_id:
-                youtube_pin_comment(video_id, access_token)
+                youtube_pin_comment(video_id, access_token, comment_question)
             return True
         else:
             logger.error(f"YouTube file upload failed: {put_res.status_code} - {put_res.text}")
@@ -494,40 +522,30 @@ def upload_to_youtube_shorts(video_path, description):
         logger.error(f"YouTube Upload Exception: {e}")
     return False
 
-def youtube_pin_comment(video_id, access_token):
-    """Automatically posts and pins a CTA comment on every YouTube upload."""
+def youtube_pin_comment(video_id, access_token, comment_question=None):
+    """Posts a clean, topic-relevant engagement question comment on every YouTube upload."""
     import random as _rand
-    import string
-    
-    # Generate an invisible zero-width space or random invisible characters to bypass exact string matching
-    invisible_salt = ''.join(_rand.choices(['\u200b', '\u200c', '\u200d', '\ufeff'], k=3))
-    
-    pinned_text = _rand.choice(PINNED_COMMENTS) + f" {invisible_salt}"
+    comment_text = (comment_question or "").strip() or _rand.choice(PINNED_COMMENTS)
     
     try:
-        # Step 1: Post the comment
         comment_url = "https://www.googleapis.com/youtube/v3/commentThreads?part=snippet"
         comment_headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
         comment_body = {
             "snippet": {
                 "videoId": video_id,
                 "topLevelComment": {
-                    "snippet": {"textOriginal": pinned_text}
+                    "snippet": {"textOriginal": comment_text}
                 }
             }
         }
         comment_res = requests.post(comment_url, headers=comment_headers, json=comment_body, timeout=30).json()
         comment_id = comment_res.get("id", "")
         if not comment_id:
-            logger.warning(f"Could not post pinned comment: {comment_res}")
+            logger.warning(f"Could not post engagement comment: {comment_res}")
             return
-        # Step 2: Pin it
-        pin_url = f"https://www.googleapis.com/youtube/v3/comments?part=snippet"
-        pin_body = {"id": comment_id, "snippet": {"moderationStatus": "published"}}
-        requests.put(pin_url, headers=comment_headers, json=pin_body, timeout=30)
-        logger.info(f"📌 Auto-pinned comment on video {video_id}: {pinned_text[:60]}...")
+        logger.info(f"💬 Posted engagement comment on video {video_id}: {comment_text[:60]}...")
     except Exception as e:
-        logger.warning(f"Auto-pin comment failed (non-critical): {e}")
+        logger.warning(f"Post engagement comment failed (non-critical): {e}")
 
 def trigger_make_webhook(video_url, caption):
     webhook_url = os.environ.get("MAKE_WEBHOOK_URL")
@@ -567,80 +585,92 @@ def trigger_make_webhook(video_url, caption):
         return False
 
 
-def distribute_to_all_platforms(video_path, description, cover_path=None):
-    logger.info("🌐 Initiating Multi-Platform Distribution Pipeline...")
+def distribute_to_all_platforms(video_path, description, cover_path=None, seo_title=None, comment_question=None):
+    logger.info("🌐 Initiating Multi-Platform Distribution Pipeline (V38 Monetization-First)...")
 
     raw_description = description
-
-    # 💰 MONETIZATION: Inject affiliate link into every caption BEFORE hashtags
     if "#" in description:
         idx = description.find("#")
         base_text = description[:idx].strip()
         tags_text = description[idx:].strip()
-        injected_description = f"{base_text}\n\n{CURRENT_CTA['caption']}\n\n{tags_text}"
+        social_description = f"{base_text}\n\n{CURRENT_CTA['social_clean']}\n\n{tags_text}"
+        link_description = f"{base_text}\n\n{CURRENT_CTA['link_caption']}\n\n{tags_text}"
     else:
-        injected_description = f"{description}\n\n{CURRENT_CTA['caption']}"
-        
-    logger.info(f"💰 Monetization CTA injected into caption: {CURRENT_CTA['caption'][:40]}...")
+        social_description = f"{description}\n\n{CURRENT_CTA['social_clean']}"
+        link_description = f"{description}\n\n{CURRENT_CTA['link_caption']}"
 
-    logger.info(f"📝 Final Caption: {injected_description}")
+    logger.info(f"📝 Social Caption (IG/FB - Clean): {social_description}")
+    logger.info(f"🔗 Zerodha Link Used (YT/TG/LI/PIN): {ZERODHA_LINK}")
     
-    yt = upload_to_youtube_shorts(video_path, raw_description)
+    yt = upload_to_youtube_shorts(video_path, raw_description, seo_title=seo_title, comment_question=comment_question)
     time.sleep(5)
     
-    fb = upload_to_facebook_reels(video_path, injected_description)
+    fb = upload_to_facebook_reels(video_path, social_description)
     time.sleep(5)
     
     video_url = upload_to_temp_host(video_path)
     cover_url = upload_to_temp_host(cover_path) if cover_path and os.path.exists(cover_path) else None
-    ig, ig_story, fb_story, buffer_bridge, x_upload = False, False, False, False, False
+    ig, ig_story, fb_story = False, False, False
     li, pin = False, False
     
-    # Direct API integrations for LinkedIn and Pinterest
-    from linkedin_uploader import upload_to_linkedin
-    from pinterest_uploader import upload_to_pinterest
-    
-    li = upload_to_linkedin(video_path, injected_description)
+    # Direct API integrations for LinkedIn and Pinterest (always pass local video_path!)
+    li = upload_to_linkedin(video_path, link_description)
+    if not li and "linkedin" not in PLATFORM_NOTES:
+        PLATFORM_NOTES["linkedin"] = "Check LINKEDIN_ACCESS_TOKEN (401/expired)"
     time.sleep(5)
-    pin = upload_to_pinterest(video_url if video_url else video_path, injected_description)
+
+    pin = upload_to_pinterest(video_path, link_description, link_url=ZERODHA_LINK, title=seo_title)
+    if not pin and "pinterest" not in PLATFORM_NOTES:
+        PLATFORM_NOTES["pinterest"] = "Check PINTEREST_ACCESS_TOKEN / PINTEREST_BOARD_ID"
     time.sleep(5)
     
     if video_url:
-        ig = upload_to_instagram_reels(video_url, injected_description, cover_url)
+        ig = upload_to_instagram_reels(video_url, social_description, cover_url)
         time.sleep(5)
         ig_story = upload_to_instagram_story(video_url)
         time.sleep(5)
+    else:
+        PLATFORM_NOTES["instagram"] = "Temp host upload failed"
+        logger.error("❌ Skipping Instagram Reels/Stories because public video URL generation failed.")
+
+    # Do NOT hammer Facebook Story if Facebook Reels already returned Code 368 restriction
+    if PLATFORM_NOTES.get("facebook", "").startswith("Meta Code 368"):
+        logger.warning("⏸️ Skipping Facebook Story because Facebook account has temporary Code 368 cooldown.")
+    else:
         fb_story = upload_to_facebook_story(video_path)
         time.sleep(5)
-    else:
-        logger.error("❌ Skipping Instagram/Stories because public video URL generation failed.")
         
     # Send to Telegram Channel (always runs, doesn't need public URL)
-    tg_channel = upload_to_telegram_channel(video_path, injected_description)
+    tg_channel = upload_to_telegram_channel(video_path, link_description)
     
     logger.info("🚀 Distribution Complete!")
+
+    def fmt_status(ok, key=None):
+        if ok:
+            return "✅"
+        note = PLATFORM_NOTES.get(key, "") if key else ""
+        return f"❌ ({note})" if note else "❌"
     
     status_msg = f"""
-✅ <b>V35 Factory Complete</b>
-<i>Successfully distributed payload.</i>
+✅ <b>V38 Monetization Factory Complete</b>
+<i>Core Goal: Organic Views, Shares & Ad Monetization + Zerodha Extra Income.</i>
 
-<b>Primary Triad:</b>
-🟥 YouTube Shorts: {'✅' if yt else '❌'}
-🟦 Facebook Reels: {'✅' if fb else '❌'}
-🟪 Instagram Reels: {'✅' if ig else '❌'}
-✈️ Telegram Channel: {'✅' if tg_channel else '❌'}
+<b>Primary Channels:</b>
+🟥 YouTube Shorts: {fmt_status(yt)}
+🟦 Facebook Reels: {fmt_status(fb, 'facebook')}
+🟪 Instagram Reels: {fmt_status(ig, 'instagram')}
+✈️ Telegram Channel: {fmt_status(tg_channel)}
 
-<b>Secondary Distribution:</b>
-📘 Facebook Story: {'✅' if fb_story else '❌'}
-📸 Instagram Story: {'✅' if ig_story else '❌'}
+<b>Secondary Channels:</b>
+📘 Facebook Story: {fmt_status(fb_story, 'facebook')}
+📸 Instagram Story: {fmt_status(ig_story, 'instagram')}
+💼 LinkedIn Profile: {fmt_status(li, 'linkedin')}
+📌 Pinterest Board: {fmt_status(pin, 'pinterest')}
 
-<b>Direct API Integrations (New Handler):</b>
-💼 LinkedIn Profile: {'✅' if li else '❌'}
-📌 Pinterest Board: {'✅' if pin else '❌'}
-
+<b>Zerodha Link:</b> {__import__('html').escape(ZERODHA_LINK)}
 
 <b>Caption Used:</b>
-{__import__('html').escape(injected_description)}
+{__import__('html').escape(social_description)}
 """
     send_telegram_alert(status_msg)
     
@@ -648,8 +678,8 @@ def distribute_to_all_platforms(video_path, description, cover_path=None):
     copy_paste_text = raw_description.split("#")[0].strip() + "\n\n" + get_dynamic_hashtags()
     send_telegram_alert(copy_paste_text)
     
-    # Send the actual MP4 file so the user can easily share it to Pinterest/Snapchat from their phone
-    send_telegram_video(video_path, "📱 Here is your finalized MP4 file for manual upload to Pinterest/Snapchat!")
+    # Send the actual MP4 file so the user can easily share it manually if any platform was restricted
+    send_telegram_video(video_path, "📱 Finalized V38 MP4 ready!")
     
     return {
         "facebook": fb,
@@ -669,14 +699,19 @@ if __name__ == "__main__":
         logger.error(f"Rendered video not found at {video_path}")
         raise FileNotFoundError(f"Video file missing: {video_path}")
         
-    caption = "आज ही शुरुआत करें। #wealth #mindset #money #success #hindi"
+    caption = "Chhoti daily habits bada difference banati hain. #WealthMindset #PersonalFinance #SIP #MoneyTips #Shorts"
+    seo_title = None
+    comment_question = None
     if os.path.exists(json_path):
         try:
             with open(json_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                caption = data["script"]["caption"]
+                script_obj = data.get("script", {})
+                caption = script_obj.get("caption", caption)
+                seo_title = script_obj.get("seo_title")
+                comment_question = script_obj.get("comment_question")
         except Exception as e:
-            logger.error(f"Failed to read caption from JSON: {e}")
+            logger.error(f"Failed to read metadata from JSON: {e}")
             
     cover_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "cover.jpg"))
-    distribute_to_all_platforms(video_path, caption, cover_path)
+    distribute_to_all_platforms(video_path, caption, cover_path, seo_title=seo_title, comment_question=comment_question)

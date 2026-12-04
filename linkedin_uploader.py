@@ -3,6 +3,7 @@ import requests
 import json
 import logging
 import time
+import urllib.parse
 
 logger = logging.getLogger("LinkedInUploader")
 
@@ -25,11 +26,11 @@ def with_retry(max_retries=3, base_delay=2):
 @with_retry(max_retries=3)
 def upload_to_linkedin(video_path, caption):
     """
-    Uploads a video to LinkedIn using the v2 API (Posts API).
-    Requires LINKEDIN_ACCESS_TOKEN and LINKEDIN_AUTHOR_URN (e.g. urn:li:person:12345 or urn:li:organization:67890).
+    Uploads a video to LinkedIn using the REST Videos + Posts API.
+    Requires LINKEDIN_ACCESS_TOKEN and LINKEDIN_AUTHOR_URN.
     """
-    access_token = os.environ.get("LINKEDIN_ACCESS_TOKEN")
-    author_urn = os.environ.get("LINKEDIN_AUTHOR_URN")
+    access_token = os.environ.get("LINKEDIN_ACCESS_TOKEN", "").strip()
+    author_urn = os.environ.get("LINKEDIN_AUTHOR_URN", "").strip()
     
     if not access_token or not author_urn:
         logger.error("Missing LINKEDIN_ACCESS_TOKEN or LINKEDIN_AUTHOR_URN")
@@ -55,43 +56,67 @@ def upload_to_linkedin(video_path, caption):
     }
     
     res = requests.post(init_url, headers=headers, json=init_payload, timeout=20)
+    if res.status_code == 401:
+        logger.error(f"❌ LinkedIn token expired (401). Update LINKEDIN_ACCESS_TOKEN in GitHub Secrets: {res.text}")
+        return False
     if res.status_code != 200:
-        logger.error(f"Failed to initialize LinkedIn upload: {res.text}")
+        logger.error(f"Failed to initialize LinkedIn upload: {res.status_code} {res.text}")
         return False
         
     data = res.json()
-    video_urn = data["value"]["video"]
+    value = data.get("value", {})
+    video_urn = value["video"]
+    upload_token = value.get("uploadToken", "")
     
-    # 2. Upload Video
+    # 2. Upload Video Chunks & collect ETags
     logger.info(f"Uploading video to LinkedIn ({video_urn})...")
-    
     with open(video_path, "rb") as f:
         video_data = f.read()
         
-    for instruction in data["value"]["uploadInstructions"]:
+    uploaded_part_ids = []
+    for instruction in value.get("uploadInstructions", []):
         upload_url = instruction["uploadUrl"]
         first_byte = instruction["firstByte"]
         last_byte = instruction["lastByte"]
-        
-        # Extract the exact byte range for this chunk
         chunk = video_data[first_byte:last_byte + 1]
         
         upload_headers = {
-            "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/octet-stream",
             "Content-Length": str(len(chunk))
         }
-        
         upload_res = requests.put(upload_url, headers=upload_headers, data=chunk, timeout=300)
-        
         if upload_res.status_code not in (200, 201):
             logger.error(f"Failed to upload video chunk to LinkedIn: {upload_res.status_code} {upload_res.text}")
             return False
-        
-    logger.info("Video uploaded successfully. Creating post...")
-    
-    # Wait for processing
-    time.sleep(5)
+        etag = upload_res.headers.get("ETag") or upload_res.headers.get("etag")
+        if etag:
+            uploaded_part_ids.append(etag.strip('"'))
+            
+    # 2b. Finalize Upload (REQUIRED by LinkedIn REST Videos API)
+    logger.info("Finalizing LinkedIn video upload...")
+    finalize_url = "https://api.linkedin.com/rest/videos?action=finalizeUpload"
+    finalize_payload = {
+        "finalizeUploadRequest": {
+            "video": video_urn,
+            "uploadToken": upload_token,
+            "uploadedPartIds": uploaded_part_ids
+        }
+    }
+    fin_res = requests.post(finalize_url, headers=headers, json=finalize_payload, timeout=20)
+    if fin_res.status_code not in (200, 201):
+        logger.error(f"Failed to finalize LinkedIn video upload: {fin_res.status_code} {fin_res.text}")
+        return False
+
+    # Wait briefly for LinkedIn video processing
+    encoded_urn = urllib.parse.quote(video_urn, safe="")
+    for _ in range(8):
+        time.sleep(5)
+        try:
+            st_res = requests.get(f"https://api.linkedin.com/rest/videos/{encoded_urn}", headers=headers, timeout=15)
+            if st_res.status_code == 200 and st_res.json().get("status") == "AVAILABLE":
+                break
+        except Exception:
+            pass
     
     # 3. Create Post
     post_url = "https://api.linkedin.com/rest/posts"

@@ -89,7 +89,7 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip --quiet
-          pip install google-genai python-dotenv requests mutagen edge-tts requests-oauthlib pytz --quiet
+          pip install google-genai python-dotenv requests mutagen edge-tts requests-oauthlib pytz pillow --quiet
           pip install -U yt-dlp --quiet
 
       # ── STEP 7b: Install FFmpeg for synthetic video generation ──────────
@@ -135,6 +135,7 @@ jobs:
       # ── STEP 12: Upload to 4 Platforms ────────────────────────────────────
       - name: Upload to 6 Platforms (Omni-Channel)
         env:
+          ZERODHA_LINK: ${{ secrets.ZERODHA_LINK }}
           AFFILIATE_LINK: ${{ secrets.AFFILIATE_LINK }}
           AMAZON_AFFILIATE_LINK: ${{ secrets.AMAZON_AFFILIATE_LINK }}
           OUTLIER_LINK: ${{ secrets.OUTLIER_LINK }}

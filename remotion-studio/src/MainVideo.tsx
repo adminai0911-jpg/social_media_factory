@@ -11,7 +11,7 @@ import {
   Video,
 } from "remotion";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { CONFIG } from "./config";
 
 import { loadFont as loadDevanagari } from "@remotion/google-fonts/NotoSansDevanagari";
@@ -33,7 +33,7 @@ const HOOK_FONT = `${playfairFont}, ${devanagariFont}, Georgia, serif`;
 const BilingualText: React.FC<{ text: string }> = ({ text }) => {
   if (!text) return null;
   // Split on Latin characters, numbers, and common symbols (like %, ₹)
-  const parts = text.split(/([a-zA-Z0-9₹%]+(?:[ \-][a-zA-Z0-9₹%]+)*)/g);
+  const parts = text.split(/([a-zA-Z0-9₹%]+(?:[ -][a-zA-Z0-9₹%]+)*)/g);
   return (
     <>
       {parts.map((part, i) => {
@@ -88,22 +88,24 @@ export const MainVideo: React.FC<{
   const redKw      = script.red_box_keyword ? script.red_box_keyword.toUpperCase().replace(/[^A-Z0-9]/g,"") : "WARNING";
   const activeRedWords = [...RED_WORDS, redKw];
 
-  // Map 7-phase audio offsets (with safe fallbacks to total_duration if missing)
+  // Map 7-phase audio offsets + outro start (audio_offsets[7])
   const [,
     p_auth = total_duration,
     p_l1 = total_duration,
     p_l2 = total_duration,
     p_l3 = total_duration,
     p_proof = total_duration,
-    p_cta = total_duration
+    p_cta = total_duration,
+    p_outro_raw
   ] = audio_offsets;
+  const p_outro = p_outro_raw !== undefined ? p_outro_raw : Math.min(total_duration, p_cta + 3.5);
   
   let phase = 1;
   if (t >= p_auth && t < p_l1) phase = 2;
   else if (t >= p_l1 && t < p_proof) phase = 3;
   else if (t >= p_proof && t < p_cta) phase = 4;
-  else if (t >= p_cta && t < p_cta + 2.5) phase = 5;
-  else if (t >= p_cta + 2.5) phase = 6;
+  else if (t >= p_cta && t < p_outro) phase = 5;
+  else if (t >= p_outro) phase = 6;
 
 
 
@@ -111,42 +113,20 @@ export const MainVideo: React.FC<{
   const wordObj = timings[wordIdx];
   const isRed   = wordObj ? activeRedWords.some(r => wordObj.word.toUpperCase().replace(/[^A-Z0-9]/g,"").includes(r)) : false;
 
-  const subtitleChunks = useMemo(() => {
-    if (!timings) return [];
-    const chunks = [];
-    for (let i = 0; i < timings.length; ) {
-      let slice = [timings[i]];
-      let j = 1;
-      while (j < 4 && i + j < timings.length && (timings[i+j].start - timings[i+j-1].end) < 0.2) {
-        slice.push(timings[i+j]);
-        j++;
-      }
-      chunks.push({
-        start: slice[0].start,
-        end: slice[slice.length - 1].end + 0.1,
-        words: slice
-      });
-      i += j;
-    }
-    return chunks;
-  }, [timings]);
+  const isVHS         = frame % 90 > 87;
 
-  // Pre-calculate chunks for visual shattering
-  let _chunkIndex = 0;
-
-
-
-  const isVHS         = frame % 50 > 46;
-
-  const shatterActive = phase === 4 && frame < Math.round(p_l1 * fps) + 12;
-
-
-
-  const shakeAmt = phase === 1 ? (Math.sin(frame * 0.8) > 0 ? 15 : 0) : isRed ? 14 : shatterActive ? 35 : (isVHS ? 4 : 0);
+  const shakeAmt = isRed ? 4 : (isVHS ? 2 : 0);
 
   const sx = shakeAmt > 0 ? (random(frame)     - 0.5) * shakeAmt : 0;
 
   const sy = shakeAmt > 0 ? (random(frame + 1) - 0.5) * shakeAmt : 0;
+
+  const bgList: string[] = Array.isArray(script.background_videos) && script.background_videos.length > 0
+    ? script.background_videos
+    : (script.background_video ? [script.background_video] : []);
+  const activeBgVideo = bgList.length > 0
+    ? bgList[(phase - 1) % bgList.length]
+    : null;
 
 
 
@@ -187,30 +167,26 @@ export const MainVideo: React.FC<{
       {p_cta && <Sequence from={Math.round(p_cta*fps)}><Audio src={staticFile("v32_audio_6.mp3")} volume={1.6} /></Sequence>}
 
       {/* Background Music directly in Remotion */}
-      <Audio src={staticFile("hypno.wav")} volume={0.40} />
+      <Audio src={staticFile("hypno.wav")} volume={0.28} />
 
       {/* ── PREMIUM BACKGROUND & DRIFTING GRAIN ────────────────────── */}
 
       <AbsoluteFill style={{ zIndex: 0, backgroundColor: pal.bg1 }}>
 
-        {script.background_video && t < p_l1 && (
+        {activeBgVideo && t < p_outro && (
           <>
             <Video 
-              src={staticFile(script.background_video)} 
+              src={staticFile(activeBgVideo)} 
               style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 1 }} 
+              loop
               muted 
             />
             <div style={{
               position: "absolute", inset: 0,
-              background: `rgba(12,20,32,0.85)`, // Dark navy overlay 85%
+              background: phase === 1
+                ? "radial-gradient(circle at 50% 45%, rgba(12,20,32,0.68) 0%, rgba(8,13,21,0.88) 100%)"
+                : "rgba(10,17,28,0.80)",
             }}/>
-            {phase === 1 && (
-              <div style={{
-                position: "absolute", inset: 0,
-                background: `rgba(255, 0, 0, ${Math.sin(frame * 0.8) > 0 ? 0.25 : 0})`,
-                mixBlendMode: "overlay"
-              }}/>
-            )}
           </>
         )}
 
@@ -250,7 +226,7 @@ export const MainVideo: React.FC<{
 
 
       {/* ── PHASE 1: HOOK (0 - p_auth) ────────────────────────────────── */}
-      <Sequence from={0} durationInFrames={Math.round(p_auth*fps)}>
+      <Sequence from={0} durationInFrames={Math.max(30, Math.round(p_auth*fps))}>
         <AbsoluteFill style={{
           display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
           padding: "60px 40px",
@@ -284,43 +260,23 @@ export const MainVideo: React.FC<{
       </Sequence>
 
 
-      {/* ── UPGRADE #2: MID-VIDEO COMMENT PROMPT (15s mark) ── */}
-      {t >= 15.0 && t < 17.0 && script.mid_video_cta && (
-        <AbsoluteFill style={{ zIndex: 9995, justifyContent: "flex-end", alignItems: "center", paddingBottom: 250 }}>
+      {/* ── CLEAN TEASER BANNER (No collision with Wait For #3) ── */}
+      {t >= p_auth && t < (p_l1 - 0.3) && script.curiosity_teaser && (
+        <AbsoluteFill style={{ zIndex: 9997, justifyContent: "flex-start",
+          alignItems: "center", paddingTop: 90 }}>
           <div style={{
             background: "rgba(12,20,32,0.95)",
-            border: `3px solid ${CONFIG.COLORS.hookHighlightBg}`,
-            borderRadius: 24, padding: "20px 40px",
-            boxShadow: `0 15px 40px rgba(0,0,0,0.7)`,
-            display: "flex", alignItems: "center", gap: 20,
-            transform: `translateY(${interpolate(frame, [15*fps, 15*fps+10], [50, 0], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})}px)`,
-            opacity: interpolate(frame, [15*fps, 15*fps+10], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
-          }}>
-            <span style={{ fontSize: 50 }}>💬</span>
-            <span style={{ fontFamily: HINDI_FONT, fontSize: 45, color: CONFIG.COLORS.hookHighlightBg, fontWeight: 900 }}>
-              {script.mid_video_cta}
-            </span>
-          </div>
-        </AbsoluteFill>
-      )}
-
-      {/* UPGRADE #4: CURIOSITY LOOP — planted early, exits 0.5s before Rule 1 to avoid numeric claims collision */}
-      {t >= 2.0 && t < (p_l1 - 0.5) && script.curiosity_teaser && (
-        <AbsoluteFill style={{ zIndex: 9997, justifyContent: "flex-start",
-          alignItems: "center", paddingTop: 250 }}>
-          <div style={{
-            background: "rgba(12,20,32,0.97)",
-            border: `2px solid ${pal.p}66`,
-            borderRadius: 16, padding: "14px 36px",
+            border: `2px solid ${pal.p}88`,
+            borderRadius: 16, padding: "12px 32px",
             boxShadow: `0 0 30px ${pal.p}22`,
             opacity: interpolate(frame,
-              [Math.round(2.0*fps), Math.round(2.5*fps)], [0, 1],
+              [Math.round(p_auth*fps), Math.round((p_auth + 0.4)*fps)], [0, 1],
               {extrapolateLeft:"clamp",extrapolateRight:"clamp"}),
-            display: "flex", alignItems: "center", gap: 16
+            display: "flex", alignItems: "center", gap: 14
           }}>
-            <span style={{ color: pal.p, fontSize: 32,
-              fontFamily: TITLE_FONT, fontWeight: 900 }}>❓</span>
-            <span style={{ fontFamily: HINDI_FONT, fontSize: 42,
+            <span style={{ color: pal.p, fontSize: 30,
+              fontFamily: TITLE_FONT, fontWeight: 900 }}>💡</span>
+            <span style={{ fontFamily: HINDI_FONT, fontSize: 38,
               color: "#FFFFFF", fontWeight: 700 }}>
               {script.curiosity_teaser}
             </span>
@@ -352,7 +308,7 @@ export const MainVideo: React.FC<{
 
       {/* ── PHASE 2: AUTHORITY CLAIM (p_auth - p_l1) ──────────────────── */}
 
-      <Sequence from={Math.round(p_auth*fps)} durationInFrames={Math.round((p_l1-p_auth)*fps)}>
+      <Sequence from={Math.round(p_auth*fps)} durationInFrames={Math.max(30, Math.round((p_l1-p_auth)*fps))}>
 
         <AbsoluteFill style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: 60, gap: 60, transform: `scale(${kenBurns(p_auth)})` }}>
 
@@ -384,15 +340,15 @@ export const MainVideo: React.FC<{
 
       {/* ── PHASE 4: STAGGERED NUMBERED LIST (p_l1 - p_proof) ───────── */}
 
-      <Sequence from={Math.round(p_l1*fps)} durationInFrames={Math.round((p_proof - p_l1)*fps)}>
+      <Sequence from={Math.round(p_l1*fps)} durationInFrames={Math.max(30, Math.round((p_proof - p_l1)*fps))}>
 
-        <AbsoluteFill style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "40px", gap: 30, transform: `scale(${kenBurns(p_l1)})` }}>
+        <AbsoluteFill style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "36px 50px", gap: 18, transform: `scale(${kenBurns(p_l1)})` }}>
           {(Array.isArray(script.numbered_list) ? script.numbered_list : []).slice(0, 3).map((itemRaw: any, i: number) => {
             const itemTime = i === 0 ? p_l1 : i === 1 ? p_l2 : p_l3;
             const endTime = p_proof;
             if (t < itemTime || t >= endTime) return null;
-            const slideProgress = interpolate(frame, [Math.round(itemTime*fps), Math.round(itemTime*fps)+18], [0, 1], {extrapolateLeft: "clamp", extrapolateRight: "clamp"});
-            const continuousScale = 1.0 + (frame - Math.round(itemTime*fps)) * 0.0003;
+            const slideProgress = interpolate(frame, [Math.round(itemTime*fps), Math.round(itemTime*fps)+15], [0, 1], {extrapolateLeft: "clamp", extrapolateRight: "clamp"});
+            const continuousScale = 1.0 + (frame - Math.round(itemTime*fps)) * 0.0002;
             const pulseOpacity = 0.5 + Math.sin(frame * 0.05) * 0.3;
 
             // Handle both legacy string arrays and new object arrays
@@ -401,47 +357,47 @@ export const MainVideo: React.FC<{
 
             return (
               <div key={i} style={{
-                display: "flex", alignItems: "center", width: "90%",
-                background: isData ? `rgba(15,32,39,0.7)` : "rgba(255,255,255,0.05)",
-                padding: "25px 40px", borderRadius: 30,
-                border: isData ? `2px solid rgba(0, 242, 254, ${pulseOpacity})` : "1px solid rgba(255,255,255,0.08)",
+                display: "flex", alignItems: "center", width: "92%",
+                background: isData ? `rgba(15,32,39,0.85)` : "rgba(18,28,45,0.78)",
+                padding: "24px 34px", borderRadius: 26,
+                border: isData ? `2px solid rgba(0, 242, 254, ${pulseOpacity})` : "1px solid rgba(255,255,255,0.12)",
                 boxShadow: isData ? `0 10px 40px rgba(0,242,254,0.2)` : "0 10px 30px rgba(0,0,0,0.5)",
                 opacity: slideProgress,
-                transform: `translateX(${interpolate(slideProgress, [0, 1], [-80, 0])}px) scale(${continuousScale * 0.75})`,
+                transform: `translateX(${interpolate(slideProgress, [0, 1], [-60, 0])}px) scale(${continuousScale * 0.90})`,
                 position: "relative",
-                marginBottom: 20
+                marginBottom: 14
               }}>
                 {/* Type Tag */}
                 <div style={{
-                  position: "absolute", top: -20, left: 50,
-                  background: isData ? "#00F2FE" : "#8A2387",
-                  color: isData ? "#0F2027" : "#FFFFFF",
-                  fontFamily: TITLE_FONT, fontSize: 22, fontWeight: 900,
-                  padding: "6px 16px", borderRadius: 12, letterSpacing: 2,
-                  boxShadow: `0 8px 20px ${isData ? "rgba(0,242,254,0.4)" : "rgba(138,35,135,0.4)"}`
+                  position: "absolute", top: -18, left: 40,
+                  background: isData ? "#00F2FE" : "#FAC775",
+                  color: "#0F2027",
+                  fontFamily: TITLE_FONT, fontSize: 20, fontWeight: 900,
+                  padding: "5px 14px", borderRadius: 10, letterSpacing: 1.5,
+                  boxShadow: `0 8px 20px ${isData ? "rgba(0,242,254,0.35)" : "rgba(250,199,117,0.35)"}`
                 }}>
-                  {isData ? "📊 DATA" : "💡 INSIGHT"}
+                  {isData ? "📊 MATH / DATA" : "💡 KEY POINT"}
                 </div>
                 <div style={{
-                  width: isData ? 100 : 84, height: isData ? 100 : 84, borderRadius: "50%",
+                  width: isData ? 84 : 74, height: isData ? 84 : 74, borderRadius: "50%",
                   background: isData ? "#00F2FE" : `${pal.p}20`,
                   border: isData ? "none" : `2px solid ${pal.p}55`,
                   display: "flex", justifyContent: "center", alignItems: "center",
-                  fontFamily: TITLE_FONT, fontSize: isData ? 70 : 60, fontWeight: 900,
+                  fontFamily: TITLE_FONT, fontSize: isData ? 54 : 48, fontWeight: 900,
                   color: isData ? "#0F2027" : pal.p,
-                  marginRight: 28, flexShrink: 0,
-                  boxShadow: isData ? `0 0 30px rgba(0,242,254,0.5)` : `0 0 8px ${pal.p}33`
+                  marginRight: 24, flexShrink: 0,
+                  boxShadow: isData ? `0 0 25px rgba(0,242,254,0.45)` : `0 0 8px ${pal.p}33`
                 }}>
                   {i + 1}
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{
-                    fontFamily: HINDI_FONT, fontSize: isData ? 75 : 65, fontWeight: isData ? 700 : 600, color: "#FFFFFF", lineHeight: 1.4
+                    fontFamily: HINDI_FONT, fontSize: isData ? 54 : 50, fontWeight: isData ? 700 : 600, color: "#FFFFFF", lineHeight: 1.32
                   }}>
                     <BilingualText text={item.text} />
                   </div>
                   {item.source && (
-                    <div style={{ fontFamily: TITLE_FONT, fontSize: 26, color: isData ? "#00F2FE" : `${pal.p}ee`, marginTop: 12, letterSpacing: 1, opacity: 0.9 }}>
+                    <div style={{ fontFamily: TITLE_FONT, fontSize: 24, color: isData ? "#00F2FE" : `${pal.p}ee`, marginTop: 10, letterSpacing: 1, opacity: 0.9 }}>
                       {item.source}
                     </div>
                   )}
@@ -453,19 +409,19 @@ export const MainVideo: React.FC<{
         </AbsoluteFill>
       </Sequence>
 
-      {/* UPGRADE #5: MID-VIDEO CTA */}
+      {/* UPGRADE #5: SINGLE CLEAN MID-VIDEO ENGAGEMENT PROMPT */}
       {script.mid_video_cta && p_l2 && (
-        <Sequence from={Math.max(0, Math.round((p_l2 - 2.0) * fps))} durationInFrames={Math.round(2.0 * fps)}>
-          <AbsoluteFill style={{ zIndex: 9995, justifyContent: "flex-end", alignItems: "center", paddingBottom: 350 }}>
+        <Sequence from={Math.max(0, Math.round((p_l2 - 1.5) * fps))} durationInFrames={Math.round(2.2 * fps)}>
+          <AbsoluteFill style={{ zIndex: 9995, justifyContent: "flex-end", alignItems: "center", paddingBottom: 240 }}>
             <div style={{
               background: CONFIG.COLORS.hookHighlightBg,
               border: `2px solid #FFFFFF`,
-              borderRadius: 30, padding: "16px 40px",
+              borderRadius: 30, padding: "14px 34px",
               boxShadow: `0 20px 40px rgba(0,0,0,0.5)`,
-              display: "flex", alignItems: "center", gap: 16
+              display: "flex", alignItems: "center", gap: 14
             }}>
-              <span style={{ color: CONFIG.COLORS.hookHighlightText, fontSize: 40, fontFamily: TITLE_FONT, fontWeight: 900 }}>💬</span>
-              <span style={{ fontFamily: HINDI_FONT, fontSize: 36, color: CONFIG.COLORS.hookHighlightText, fontWeight: 800 }}>
+              <span style={{ color: CONFIG.COLORS.hookHighlightText, fontSize: 36, fontFamily: TITLE_FONT, fontWeight: 900 }}>📌</span>
+              <span style={{ fontFamily: HINDI_FONT, fontSize: 34, color: CONFIG.COLORS.hookHighlightText, fontWeight: 800 }}>
                 {script.mid_video_cta}
               </span>
             </div>
@@ -475,11 +431,11 @@ export const MainVideo: React.FC<{
 
 
 
-      {/* ── PHASE 5: PROOF/DEMO (p_proof + 1.0s - p_cta) ────────────────── */}
-      <Sequence from={Math.round((p_proof + 1.0)*fps)} durationInFrames={Math.round((p_cta - (p_proof + 1.0))*fps)}>
+      {/* ── PHASE 5: PROOF/DEMO (p_proof - p_cta) ────────────────── */}
+      <Sequence from={Math.round(p_proof*fps)} durationInFrames={Math.max(30, Math.round((p_cta - p_proof)*fps))}>
         <AbsoluteFill style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "5% 8%" }}>
           {(() => {
-            const fcScale = 1.0 + (frame - Math.round((p_proof + 1.0)*fps)) * 0.0004;
+            const fcScale = 1.0 + (frame - Math.round(p_proof*fps)) * 0.0004;
             const fcPulse = 0.6 + Math.sin(frame * 0.08) * 0.4;
             return (
               <div style={{
@@ -525,36 +481,36 @@ export const MainVideo: React.FC<{
 
 
 
-      {/* ── PHASE 5: SAVE CARD & CTA (p_cta - p_cta + 2.5s) ────────────────── */}
-      <Sequence from={Math.round(p_cta*fps)} durationInFrames={Math.round(2.5*fps)}>
-        <AbsoluteFill style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 60, transform: `scale(${kenBurns(p_cta)})` }}>
+      {/* ── PHASE 5: SAVE CARD & CTA (p_cta - p_outro) ────────────────── */}
+      <Sequence from={Math.round(p_cta*fps)} durationInFrames={Math.max(45, Math.round((p_outro - p_cta)*fps))}>
+        <AbsoluteFill style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 55, transform: `scale(${kenBurns(p_cta)})` }}>
           <div style={{
-            border: `4px solid ${pal.p}`, borderRadius: 40, padding: "70px 60px", width: "95%",
+            border: `4px solid ${pal.p}`, borderRadius: 36, padding: "50px 48px", width: "95%",
             display: "flex", flexDirection: "column", alignItems: "center",
             boxShadow: `0 0 80px ${pal.p}44, 0 0 200px ${pal.p}22`,
-            background: "rgba(0,0,0,0.5)"
+            background: "rgba(8,14,24,0.86)"
           }}>
-            <svg width="110" height="110" viewBox="0 0 24 24" fill={pal.p} xmlns="http://www.w3.org/2000/svg" style={{ marginBottom: 30 }}>
+            <svg width="90" height="90" viewBox="0 0 24 24" fill={pal.p} xmlns="http://www.w3.org/2000/svg" style={{ marginBottom: 20 }}>
               <path d="M17 3H7C5.9 3 5.01 3.9 5.01 5L5 21L12 18L19 21V5C19 3.9 18.1 3 17 3Z" />
             </svg>
-            <div style={{ fontFamily: TITLE_FONT, fontSize: 80, fontWeight: 900,
-              color: pal.p, letterSpacing: 4, marginBottom: 40, textAlign: "center"
+            <div style={{ fontFamily: TITLE_FONT, fontSize: 68, fontWeight: 900,
+              color: pal.p, letterSpacing: 4, marginBottom: 28, textAlign: "center"
             }}>
-              SAVE KARO
+              SAVE & SHARE
             </div>
             
             <div style={{ 
-              display: "flex", flexDirection: "column", gap: 15, width: "100%", alignItems: "flex-start", marginBottom: 40,
-              opacity: interpolate(t - p_cta, [1.5, 2.5], [1, 0.4], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
+              display: "flex", flexDirection: "column", gap: 14, width: "100%", alignItems: "flex-start", marginBottom: 28,
+              opacity: 0.95
             }}>
               {(Array.isArray(script.numbered_list) ? script.numbered_list : []).slice(0, 3).map((itemRaw: any, i: number) => {
                 const item = typeof itemRaw === 'string' ? itemRaw : itemRaw.text;
                 return (
                 <div key={i} style={{
-                  fontFamily: HINDI_FONT, fontSize: 42, color: "rgba(255,255,255,0.95)",
-                  fontWeight: 600, display: "flex", alignItems: "flex-start", gap: 18
+                  fontFamily: HINDI_FONT, fontSize: 38, color: "rgba(255,255,255,0.95)",
+                  fontWeight: 600, display: "flex", alignItems: "flex-start", gap: 16
                 }}>
-                  <span style={{ color: pal.p, fontFamily: TITLE_FONT, fontWeight: 900, fontSize: 42, flexShrink: 0, marginTop: 6 }}>{i + 1}.</span>
+                  <span style={{ color: pal.p, fontFamily: TITLE_FONT, fontWeight: 900, fontSize: 38, flexShrink: 0, marginTop: 4 }}>{i + 1}.</span>
                   <div style={{ lineHeight: 1.3 }}><BilingualText text={item} /></div>
                 </div>
               )})}
@@ -562,18 +518,18 @@ export const MainVideo: React.FC<{
 
             {/* Content-specific comment driving question */}
             <div style={{
-              fontFamily: HINDI_FONT, fontSize: 46, fontWeight: 700,
+              fontFamily: HINDI_FONT, fontSize: 40, fontWeight: 700,
               color: pal.p, textAlign: "center",
-              borderTop: `2px solid ${pal.p}44`, paddingTop: 30, width: "100%", marginBottom: 20,
-              opacity: interpolate(t - p_cta, [1.5, 2.0], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
+              borderTop: `2px solid ${pal.p}44`, paddingTop: 22, width: "100%", marginBottom: 16,
+              opacity: interpolate(t - p_cta, [0.15, 0.5], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
             }}>
-              {script.comment_question || "Rule 1, 2, ya 3 — kaunsa tumne miss kiya? Comment karo 👇"}
+              {script.comment_question || "Point 1, 2, ya 3 — kaunsa sabse best laga? Comment karo 👇"}
             </div>
 
             <div style={{
-              fontFamily: HINDI_FONT, fontSize: 52, fontWeight: 900,
+              fontFamily: HINDI_FONT, fontSize: 44, fontWeight: 900,
               color: "#FFFFFF", textAlign: "center", width: "100%",
-              opacity: interpolate(t - p_cta, [2.5, 3.0], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
+              opacity: interpolate(t - p_cta, [0.35, 0.8], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})
             }}>
               {script.save_cta}
             </div>
@@ -581,14 +537,14 @@ export const MainVideo: React.FC<{
         </AbsoluteFill>
       </Sequence>
 
-      {/* ── PHASE 6: OUTRO (p_cta + 2.5s - end) ────────────────── */}
-      <Sequence from={Math.round((p_cta + 2.5)*fps)}>
+      {/* ── PHASE 6: OUTRO (p_outro - end) ────────────────── */}
+      <Sequence from={Math.round(p_outro*fps)}>
         <AbsoluteFill style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", background: pal.bg1 }}>
           <div style={{
             width: 250, height: 250, borderRadius: "50%", background: `${pal.p}22`,
             display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 50,
             border: `4px solid ${pal.p}`, boxShadow: `0 0 60px ${pal.p}66`,
-            transform: `scale(${interpolate(frame, [Math.round((p_cta + 2.5)*fps), Math.round((p_cta + 2.8)*fps)], [0, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})})`
+            transform: `scale(${interpolate(frame, [Math.round(p_outro*fps), Math.round((p_outro + 0.35)*fps)], [0.6, 1], {extrapolateLeft:"clamp", extrapolateRight:"clamp"})})`
           }}>
             <Img src={staticFile(CONFIG.ASSETS.logoPhoto)} style={{ width: 242, height: 242, borderRadius: "50%", objectFit: "cover" }} />
           </div>
@@ -596,7 +552,7 @@ export const MainVideo: React.FC<{
             Wealth Matrix AI
           </div>
           <div style={{ fontFamily: TITLE_FONT, fontSize: 35, fontWeight: 700, color: CONFIG.COLORS.outroAccent, letterSpacing: 2 }}>
-            Follow for daily money psychology ➡️
+            Follow & Subscribe for Daily Money Math ➡️
           </div>
         </AbsoluteFill>
       </Sequence>
@@ -627,28 +583,28 @@ export const MainVideo: React.FC<{
 
 
 
-      {/* 2. "Wait for it" Sticky Banner for the first 8 seconds */}
+      {/* 2. "Wait for #3" Sticky Banner ONLY during Hook so it never overlaps teaser */}
 
-      {t > 1.5 && t < p_l3 && (
+      {t > 0.6 && t < p_auth && (
 
         <AbsoluteFill style={{ zIndex: 9999, justifyContent: "flex-start", alignItems: "center", paddingTop: 80 }}>
 
           <div style={{
 
-            background: "rgba(255, 0, 0, 0.9)",
+            background: "rgba(250, 199, 117, 0.95)",
 
-            padding: "15px 40px",
+            padding: "12px 34px",
 
-            borderRadius: 15,
+            borderRadius: 14,
 
-            boxShadow: "0 10px 40px rgba(255,0,0,0.8)",
+            boxShadow: "0 10px 30px rgba(0,0,0,0.45)",
 
-            border: "3px solid #FFFFFF",
+            border: "2px solid #FFFFFF",
 
           }}>
 
-            <span style={{ fontFamily: TITLE_FONT, fontSize: 45, fontWeight: 900, color: "#FFFFFF", letterSpacing: 2 }}>
-              WAIT FOR #3 🚨
+            <span style={{ fontFamily: TITLE_FONT, fontSize: 38, fontWeight: 900, color: "#0F2027", letterSpacing: 2 }}>
+              WATCH TILL #3 👇
             </span>
 
           </div>
