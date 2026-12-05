@@ -19,9 +19,19 @@ import { loadFont as loadDevanagari } from "@remotion/google-fonts/NotoSansDevan
 import { loadFont as loadMontserrat } from "@remotion/google-fonts/Montserrat";
 import { loadFont as loadPlayfair } from "@remotion/google-fonts/PlayfairDisplay";
 
-const { fontFamily: devanagariFont } = loadDevanagari();
-const { fontFamily: montserratFont } = loadMontserrat("normal", { weights: ["900", "700", "600"] });
-const { fontFamily: playfairFont } = loadPlayfair("normal", { weights: ["900", "700"] });
+const { fontFamily: devanagariFont } = loadDevanagari("normal", {
+  weights: ["400", "600", "700", "800", "900"],
+  subsets: ["devanagari", "latin"],
+  ignoreTooManyRequestsWarning: true,
+});
+const { fontFamily: montserratFont } = loadMontserrat("normal", {
+  weights: ["900", "700", "600"],
+  subsets: ["latin"],
+});
+const { fontFamily: playfairFont } = loadPlayfair("normal", {
+  weights: ["900", "700"],
+  subsets: ["latin"],
+});
 
 const GlobalStyle = () => (
   <style>{`* { box-sizing: border-box; }`}</style>
