@@ -177,14 +177,20 @@ def _verify_public_media_url(url):
         logger.warning(f"URL verification failed for {url}: {e}")
         return False
 
-def upload_to_temp_host(file_path):
+def upload_to_temp_host(file_path, timeout=25):
+    """Uploads a file to a crawler-accessible direct binary host (used optionally for cover images or fallback)."""
     browser_headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
-    # 1. Primary: catbox.moe (direct CDN URL, works cleanly for Meta crawler)
     logger.info("Uploading media to temporary public host (catbox.moe)...")
     try:
         with open(file_path, 'rb') as f:
-            res = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"}, files={"fileToUpload": f}, headers=browser_headers, timeout=120)
+            res = requests.post(
+                "https://catbox.moe/user/api.php",
+                data={"reqtype": "fileupload"},
+                files={"fileToUpload": f},
+                headers=browser_headers,
+                timeout=timeout,
+            )
             url = res.text.strip()
             if res.status_code == 200 and url.startswith("https://") and _verify_public_media_url(url):
                 logger.info(f"✅ Media uploaded to public URL (catbox): {url}")
@@ -193,66 +199,6 @@ def upload_to_temp_host(file_path):
     except Exception as e:
         logger.warning(f"catbox.moe upload failed: {e}")
 
-    # 2. Fallback 1: qu.ax (direct binary link without HTML interstitial)
-    logger.info("Fallback 1: Uploading to qu.ax...")
-    try:
-        with open(file_path, 'rb') as f:
-            res = requests.post("https://qu.ax/upload.php", files={'files[]': f}, headers=browser_headers, timeout=120)
-            if res.status_code == 200:
-                data = res.json()
-                if data.get('success') and data.get('files'):
-                    url = data['files'][0]['url']
-                    if _verify_public_media_url(url):
-                        logger.info(f"✅ Media uploaded to public URL (qu.ax): {url}")
-                        return url
-                    logger.warning(f"qu.ax URL failed verification: {url}")
-    except Exception as e:
-        logger.warning(f"qu.ax upload failed: {e}")
-
-    # 3. Fallback 2: uguu.se
-    logger.info("Fallback 2: Uploading to uguu.se...")
-    try:
-        with open(file_path, 'rb') as f:
-            res = requests.post("https://uguu.se/upload", files={'files[]': f}, headers=browser_headers, timeout=120)
-            if res.status_code == 200:
-                data = res.json()
-                if data.get('success'):
-                    url = data['files'][0]['url']
-                    if _verify_public_media_url(url):
-                        logger.info(f"✅ Media uploaded to public URL (uguu): {url}")
-                        return url
-    except Exception as e:
-        logger.warning(f"uguu.se upload failed: {e}")
-
-    # 4. Fallback 3: tmpfiles.org (only if direct binary works)
-    logger.info("Fallback 3: Uploading to tmpfiles.org...")
-    try:
-        with open(file_path, 'rb') as f:
-            res = requests.post('https://tmpfiles.org/api/v1/upload', files={'file': f}, headers=browser_headers, timeout=120)
-            if res.status_code == 200:
-                data = res.json()
-                if data.get('status') == 'success':
-                    url = data['data']['url']
-                    direct_url = url.replace('http://tmpfiles.org/', 'https://tmpfiles.org/dl/').replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/')
-                    if _verify_public_media_url(direct_url):
-                        logger.info(f"✅ Media uploaded to public URL (tmpfiles): {direct_url}")
-                        return direct_url
-                    logger.warning(f"tmpfiles direct URL failed verification: {direct_url}")
-    except Exception as e:
-        logger.warning(f"tmpfiles.org failed: {e}")
-
-    # 5. Fallback 4: 0x0.st
-    logger.info("Fallback 4: Uploading to 0x0.st...")
-    try:
-        with open(file_path, 'rb') as f:
-            res = requests.post("https://0x0.st", files={'file': f}, headers={"User-Agent": "curl/8.0"}, timeout=120)
-            url = res.text.strip()
-            if res.status_code == 200 and url.startswith("https://") and _verify_public_media_url(url):
-                logger.info(f"✅ Media uploaded to public URL (0x0.st): {url}")
-                return url
-    except Exception as e:
-        logger.warning(f"0x0.st upload failed: {e}")
-        
     return None
 
 def wait_for_ig_media_ready(creation_id, access_token):
@@ -288,7 +234,7 @@ def upload_to_facebook_reels(video_path, description):
             err = init_res.get("error", {})
             if err.get("code") == 368:
                 PLATFORM_NOTES["facebook"] = "Meta Code 368 (Account temporarily limited)"
-                logger.warning("⏸️ Facebook temporarily restricted by Meta (Code 368). Skipping FB Story to avoid extending cooldown.")
+                logger.warning("⏸️ Facebook temporarily restricted by Meta (Code 368). Skipping FB Reels & Story to avoid extending cooldown.")
                 return False
             PLATFORM_NOTES["facebook"] = f"Meta Error {err.get('code', 'unknown')}"
             logger.error(f"Failed to initialize FB upload: {init_res}")
@@ -356,73 +302,137 @@ def upload_to_facebook_story(video_path):
 
 import re
 
+def _publish_ig_container(media_type, page_token, video_source, caption=None, cover_url=None, fallback_video_url=None):
+    """
+    Publishes an Instagram Reel or Story using Meta's direct resumable binary upload
+    (`upload_type=resumable` -> `rupload.facebook.com/ig-api-upload`) when `video_source`
+    is a local file, falling back cleanly to public `video_url` if needed.
+    """
+    container_url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media"
+    publish_url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media_publish"
+    is_local_file = bool(video_source and os.path.exists(video_source))
+    label = "Instagram Reels" if media_type == "REELS" else "Instagram Story"
+
+    def _finish_container(creation_id):
+        logger.info(f"✅ Created IG container ({media_type}): {creation_id}")
+        if not wait_for_ig_media_ready(creation_id, page_token):
+            return False
+        pub_res = requests.post(
+            publish_url,
+            data={"creation_id": creation_id, "access_token": page_token},
+            timeout=30,
+        ).json()
+        if "id" in pub_res:
+            logger.info(f"✅ Successfully published to {label}!")
+            return True
+        err = pub_res.get("error", {})
+        PLATFORM_NOTES["instagram"] = f"IG publish error {err.get('code', '')}".strip()
+        logger.error(f"Failed to publish {label}: {pub_res}")
+        return False
+
+    # Path 1: Direct binary resumable upload (no third-party temp host needed)
+    if is_local_file:
+        logger.info(f"📤 Starting {label} direct resumable upload ({os.path.basename(video_source)})...")
+        payload = {
+            "media_type": media_type,
+            "upload_type": "resumable",
+            "access_token": page_token,
+        }
+        if caption is not None:
+            payload["caption"] = caption
+        if media_type == "REELS":
+            if cover_url:
+                payload["cover_url"] = cover_url
+            else:
+                payload["thumb_offset"] = 1000
+        try:
+            init_res = requests.post(container_url, data=payload, timeout=30).json()
+            creation_id = init_res.get("id")
+            upload_uri = init_res.get("uri") or (
+                f"https://rupload.facebook.com/ig-api-upload/v19.0/{creation_id}" if creation_id else None
+            )
+            if creation_id and upload_uri:
+                file_size = os.path.getsize(video_source)
+                up_headers = {
+                    "Authorization": f"OAuth {page_token}",
+                    "offset": "0",
+                    "file_size": str(file_size),
+                    "Content-Type": "video/mp4",
+                }
+                with open(video_source, "rb") as f:
+                    up_res = requests.post(upload_uri, headers=up_headers, data=f, timeout=240)
+                if up_res.status_code in (200, 201):
+                    if _finish_container(creation_id):
+                        return True
+                else:
+                    logger.warning(f"{label} binary rupload failed ({up_res.status_code}): {up_res.text[:200]}")
+            else:
+                err = init_res.get("error", {})
+                PLATFORM_NOTES["instagram"] = f"IG init error {err.get('code', '')}".strip()
+                logger.warning(f"{label} resumable init did not return container/uri: {init_res}")
+        except Exception as e:
+            logger.warning(f"{label} resumable upload exception: {e}")
+
+    # Path 2: URL-based container fallback
+    url_to_use = fallback_video_url or (video_source if str(video_source).startswith("http") else None)
+    if not url_to_use and is_local_file:
+        url_to_use = upload_to_temp_host(video_source, timeout=45)
+
+    if not url_to_use:
+        if "instagram" not in PLATFORM_NOTES:
+            PLATFORM_NOTES["instagram"] = "Resumable & fallback URL failed"
+        logger.error(f"❌ {label} failed: direct binary upload failed and no public video URL available.")
+        return False
+
+    logger.info(f"📤 Attempting {label} via public video_url fallback...")
+    url_payload = {"media_type": media_type, "video_url": url_to_use, "access_token": page_token}
+    if caption is not None:
+        url_payload["caption"] = caption
+    if cover_url and media_type == "REELS":
+        url_payload["cover_url"] = cover_url
+    try:
+        res = requests.post(container_url, data=url_payload, timeout=30).json()
+        if "id" not in res:
+            err = res.get("error", {})
+            PLATFORM_NOTES["instagram"] = f"IG error {err.get('code', '')}".strip()
+            logger.error(f"Failed to create {label} URL container: {res}")
+            return False
+        return _finish_container(res["id"])
+    except Exception as e:
+        logger.error(f"{label} URL fallback exception: {e}")
+        return False
+
+
 @with_retry(max_retries=3)
-def upload_to_instagram_reels(video_url, description, cover_url=None):
+def upload_to_instagram_reels(video_source, description, cover_url=None, fallback_video_url=None):
     if not PAGE_ACCESS_TOKEN or not INSTAGRAM_ACCOUNT_ID or not PAGE_ID:
         logger.warning("⏭️ Skipping Instagram Reels (Missing Credentials)")
         return False
-    
+
     # ANTI-SPAM: Remove raw URLs and replace with 'Link in Bio'
     safe_description = re.sub(r'https?://[^\s]+', '🔗 Link in Bio!', description)
-    
     page_token = get_facebook_page_token(PAGE_ACCESS_TOKEN, PAGE_ID)
-    logger.info(f"📤 Starting Instagram Reel upload with URL")
-    
-    container_url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media"
-    container_payload = {"media_type": "REELS", "video_url": video_url, "caption": safe_description, "access_token": page_token}
-    if cover_url:
-        container_payload["cover_url"] = cover_url
-    
-    try:
-        container_res = requests.post(container_url, data=container_payload, timeout=30).json()
-        if "id" not in container_res:
-            logger.error(f"Failed to create IG Media Container: {container_res}")
-            return False
-            
-        creation_id = container_res["id"]
-        logger.info(f"✅ Created IG container: {creation_id}")
-        
-        if not wait_for_ig_media_ready(creation_id, page_token):
-            return False
-            
-        publish_url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media_publish"
-        publish_payload = {"creation_id": creation_id, "access_token": page_token}
-        publish_res = requests.post(publish_url, data=publish_payload, timeout=30).json()
-        
-        if "id" in publish_res:
-            logger.info("✅ Successfully published to Instagram Reels!")
-            return True
-        else:
-            logger.error(f"Failed to publish IG Reel: {publish_res}")
-    except Exception as e:
-        logger.error(f"IG Upload Exception: {e}")
-    return False
+    return _publish_ig_container(
+        "REELS",
+        page_token,
+        video_source,
+        caption=safe_description,
+        cover_url=cover_url,
+        fallback_video_url=fallback_video_url,
+    )
+
 
 @with_retry(max_retries=3)
-def upload_to_instagram_story(video_url):
-    if not PAGE_ACCESS_TOKEN or not INSTAGRAM_ACCOUNT_ID or not PAGE_ID: return False
+def upload_to_instagram_story(video_source, fallback_video_url=None):
+    if not PAGE_ACCESS_TOKEN or not INSTAGRAM_ACCOUNT_ID or not PAGE_ID:
+        return False
     page_token = get_facebook_page_token(PAGE_ACCESS_TOKEN, PAGE_ID)
-    logger.info("Posting Instagram Story...")
-    url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media"
-    payload = {"media_type": "STORIES", "video_url": video_url, "access_token": page_token}
-    try:
-        res = requests.post(url, data=payload).json()
-        creation_id = res.get("id")
-        if not creation_id:
-            logger.error(f"❌ Failed to create IG story container: {res}")
-            return False
-        if not wait_for_ig_media_ready(creation_id, page_token):
-            return False
-        pub_url = f"https://graph.facebook.com/v19.0/{INSTAGRAM_ACCOUNT_ID}/media_publish"
-        pub_res = requests.post(pub_url, data={"creation_id": creation_id, "access_token": page_token}).json()
-        if "id" in pub_res:
-            logger.info("✅ Instagram Story posted!")
-            return True
-        else:
-            logger.error(f"❌ Failed to publish IG Story: {pub_res}")
-    except Exception as e:
-        logger.error(f"❌ Instagram Story failed: {e}")
-    return False
+    return _publish_ig_container(
+        "STORIES",
+        page_token,
+        video_source,
+        fallback_video_url=fallback_video_url,
+    )
 
 @with_retry(max_retries=3)
 def upload_to_youtube_shorts(video_path, description, seo_title=None, comment_question=None):
@@ -608,8 +618,6 @@ def distribute_to_all_platforms(video_path, description, cover_path=None, seo_ti
     fb = upload_to_facebook_reels(video_path, social_description)
     time.sleep(5)
     
-    video_url = upload_to_temp_host(video_path)
-    cover_url = upload_to_temp_host(cover_path) if cover_path and os.path.exists(cover_path) else None
     ig, ig_story, fb_story = False, False, False
     li, pin = False, False
     
@@ -623,15 +631,13 @@ def distribute_to_all_platforms(video_path, description, cover_path=None, seo_ti
     if not pin and "pinterest" not in PLATFORM_NOTES:
         PLATFORM_NOTES["pinterest"] = "Check PINTEREST_ACCESS_TOKEN / PINTEREST_BOARD_ID"
     time.sleep(5)
-    
-    if video_url:
-        ig = upload_to_instagram_reels(video_url, social_description, cover_url)
-        time.sleep(5)
-        ig_story = upload_to_instagram_story(video_url)
-        time.sleep(5)
-    else:
-        PLATFORM_NOTES["instagram"] = "Temp host upload failed"
-        logger.error("❌ Skipping Instagram Reels/Stories because public video URL generation failed.")
+
+    # Optional quick cover upload (if flaky host is down, Instagram Reels automatically uses thumb_offset=1000)
+    cover_url = upload_to_temp_host(cover_path, timeout=15) if cover_path and os.path.exists(cover_path) else None
+    ig = upload_to_instagram_reels(video_path, social_description, cover_url=cover_url)
+    time.sleep(5)
+    ig_story = upload_to_instagram_story(video_path)
+    time.sleep(5)
 
     # Do NOT hammer Facebook Story if Facebook Reels already returned Code 368 restriction
     if PLATFORM_NOTES.get("facebook", "").startswith("Meta Code 368"):
