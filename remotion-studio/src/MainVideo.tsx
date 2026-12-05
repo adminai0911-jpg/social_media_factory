@@ -8,7 +8,8 @@ import {
   Img,
   random,
   Sequence,
-  Video,
+  OffthreadVideo,
+  Loop,
 } from "remotion";
 
 import React from "react";
@@ -124,9 +125,23 @@ export const MainVideo: React.FC<{
   const bgList: string[] = Array.isArray(script.background_videos) && script.background_videos.length > 0
     ? script.background_videos
     : (script.background_video ? [script.background_video] : []);
-  const activeBgVideo = bgList.length > 0
-    ? bgList[(phase - 1) % bgList.length]
-    : null;
+
+  const bgSegments = (bgList.length > 0
+    ? [
+        { from: 0, end: p_auth, src: bgList[0], isHook: true },
+        { from: p_auth, end: p_l1, src: bgList[1 % bgList.length], isHook: false },
+        { from: p_l1, end: p_proof, src: bgList[2 % bgList.length], isHook: false },
+        { from: p_proof, end: p_cta, src: bgList[3 % bgList.length], isHook: false },
+        { from: p_cta, end: p_outro, src: bgList[0], isHook: false },
+      ]
+    : []
+  )
+    .map((seg) => ({
+      ...seg,
+      fromFrame: Math.max(0, Math.round(seg.from * fps)),
+      durFrames: Math.round((seg.end - seg.from) * fps),
+    }))
+    .filter((seg) => Boolean(seg.src) && seg.durFrames > 0);
 
 
 
@@ -173,22 +188,23 @@ export const MainVideo: React.FC<{
 
       <AbsoluteFill style={{ zIndex: 0, backgroundColor: pal.bg1 }}>
 
-        {activeBgVideo && t < p_outro && (
-          <>
-            <Video 
-              src={staticFile(activeBgVideo)} 
-              style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 1 }} 
-              loop
-              muted 
-            />
+        {bgSegments.map((seg, idx) => (
+          <Sequence key={`${idx}-${seg.src}`} from={seg.fromFrame} durationInFrames={seg.durFrames}>
+            <Loop durationInFrames={15 * fps}>
+              <OffthreadVideo
+                src={staticFile(seg.src)}
+                style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 1 }}
+                muted
+              />
+            </Loop>
             <div style={{
               position: "absolute", inset: 0,
-              background: phase === 1
+              background: seg.isHook
                 ? "radial-gradient(circle at 50% 45%, rgba(12,20,32,0.68) 0%, rgba(8,13,21,0.88) 100%)"
                 : "rgba(10,17,28,0.80)",
             }}/>
-          </>
-        )}
+          </Sequence>
+        ))}
 
         {/* Animated drifting grain — eliminates dead static frames */}
 

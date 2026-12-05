@@ -594,6 +594,21 @@ def get_audio_duration(file_path):
         except:
             return 2.0
 
+def _transcode_bg_video(raw_out, final_out):
+    """Transcode background video to 16s 30fps 1080x1920 yuv420p All-Intra faststart MP4."""
+    subprocess.run([
+        "ffmpeg", "-y",
+        "-stream_loop", "-1",
+        "-i", raw_out,
+        "-t", "16",
+        "-r", "30",
+        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+               "unsharp=3:3:0.5:3:3:0.0,eq=contrast=1.05:saturation=1.2",
+        "-c:v", "libx264", "-preset", "superfast", "-tune", "fastdecode",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        "-crf", "19", "-g", "1", "-keyint_min", "1", "-an", final_out
+    ], check=True, timeout=180, capture_output=True)
+
 def download_dynamic_backgrounds(public_dir):
     """Downloads 4 unique HD background videos from Pexels API.
     
@@ -686,13 +701,7 @@ def download_dynamic_backgrounds(public_dir):
                                         f.write(chunk)
                                 if os.path.exists(raw_out) and os.path.getsize(raw_out) > 500 * 1024:
                                     logger.info(f"⚙️  Processing {name}.mp4 → crisp 1080×1920 portrait...")
-                                    subprocess.run([
-                                        "ffmpeg", "-y", "-i", raw_out,
-                                        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                                               "unsharp=3:3:0.5:3:3:0.0,eq=contrast=1.05:saturation=1.2",
-                                        "-c:v", "libx264", "-preset", "superfast", "-tune", "fastdecode",
-                                        "-crf", "17", "-g", "1", "-keyint_min", "1", "-an", final_out
-                                    ], check=True, timeout=180, capture_output=True)
+                                    _transcode_bg_video(raw_out, final_out)
                                     os.remove(raw_out)
                                     logger.info(f"✅ [{name}] Pexels HD video ready! ({os.path.getsize(final_out)//1024} KB)")
                                     downloaded = True
@@ -736,13 +745,7 @@ def download_dynamic_backgrounds(public_dir):
                                             f.write(chunk)
                                     if os.path.exists(raw_out) and os.path.getsize(raw_out) > 500 * 1024:
                                         logger.info(f"⚙️ Processing {name}.mp4...")
-                                        subprocess.run([
-                                            "ffmpeg", "-y", "-i", raw_out,
-                                            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                                                   "unsharp=3:3:0.5:3:3:0.0,eq=contrast=1.05:saturation=1.2",
-                                            "-c:v", "libx264", "-preset", "superfast", "-tune", "fastdecode",
-                                            "-crf", "17", "-g", "1", "-keyint_min", "1", "-an", final_out
-                                        ], check=True, timeout=180, capture_output=True)
+                                        _transcode_bg_video(raw_out, final_out)
                                         os.remove(raw_out)
                                         logger.info(f"✅ [{name}] Pixabay HD video ready!")
                                         downloaded = True
@@ -791,13 +794,7 @@ def download_dynamic_backgrounds(public_dir):
                                 f.write(chunk)
                         if os.path.exists(raw_out) and os.path.getsize(raw_out) > 200 * 1024:
                             try:
-                                subprocess.run([
-                                    "ffmpeg", "-y", "-i", raw_out,
-                                    "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                                           "unsharp=3:3:0.5:3:3:0.0,eq=contrast=1.05:saturation=1.2",
-                                    "-c:v", "libx264", "-preset", "superfast", "-tune", "fastdecode",
-                                    "-crf", "17", "-g", "1", "-keyint_min", "1", "-an", final_out
-                                ], check=True, timeout=180, capture_output=True)
+                                _transcode_bg_video(raw_out, final_out)
                                 os.remove(raw_out)
                             except FileNotFoundError:
                                 import shutil
@@ -1097,7 +1094,7 @@ def build_v32_payload():
         "--crf=18",
         "--image-format=jpeg",
         f"--concurrency={concurrency}",
-        "--timeout=1200000",
+        "--timeout=90000",
     ]
     subprocess.run(cmd, cwd=studio_dir, check=True)
     logger.info(f"✅ V35 render complete: {out_file}")
